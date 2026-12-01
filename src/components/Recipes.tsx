@@ -15,10 +15,12 @@ export function Recipes({ recipes, store, act }: Props) {
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [favOnly, setFavOnly] = useState(false);
 
   const shown = recipes
-    .filter((r) => r.title.toLowerCase().includes(query.toLowerCase()))
-    .sort((a, b) => a.title.localeCompare(b.title, 'da'));
+    .filter((r) => r.title.toLowerCase().includes(query.toLowerCase()) && (!favOnly || r.favorite))
+    .sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite) || a.title.localeCompare(b.title, 'da'));
+  const toggleFav = (r: Recipe) => act(() => store.setFavorite(r.id, !r.favorite));
 
   if (draft) {
     return (
@@ -38,7 +40,10 @@ export function Recipes({ recipes, store, act }: Props) {
     return (
       <article className="recipe-detail">
         <button className="link" onClick={() => setOpenId(null)}>‹ All recipes</button>
-        <h2>{open.title}</h2>
+        <div className="detail-title">
+          <h2>{open.title}</h2>
+          <Heart on={!!open.favorite} title={open.title} onToggle={() => toggleFav(open)} />
+        </div>
         <p className="muted small">
           {open.servings} servings{open.totalTimeMinutes ? ` · ${open.totalTimeMinutes} min` : ''}
           {open.sourceUrl && (
@@ -81,12 +86,20 @@ export function Recipes({ recipes, store, act }: Props) {
         <input type="search" placeholder="Search recipes" aria-label="Search recipes" value={query} onChange={(e) => setQuery(e.target.value)} />
         <button onClick={() => setDraft({ ...EMPTY })}>Add by hand</button>
       </div>
+      {recipes.some((r) => r.favorite) && (
+        <div className="filters">
+          <button className={`chip-toggle${favOnly ? ' on' : ''}`} aria-pressed={favOnly} onClick={() => setFavOnly((v) => !v)}>
+            ♥ Favourites
+          </button>
+        </div>
+      )}
       {shown.length === 0 ? (
         <p className="muted">{recipes.length === 0 ? 'No recipes yet. Paste a link above to add your first.' : 'No recipes match.'}</p>
       ) : (
         <ul className="recipe-grid">
           {shown.map((r) => (
-            <li key={r.id}>
+            <li key={r.id} className="recipe-cell">
+              <Heart on={!!r.favorite} title={r.title} onToggle={() => toggleFav(r)} />
               <button className="recipe-card" onClick={() => setOpenId(r.id)}>
                 {r.imageUrl ? <img src={r.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <div className="placeholder" aria-hidden>{r.title.trim()[0]?.toUpperCase()}</div>}
                 <span className="title">{r.title}</span>
@@ -99,6 +112,22 @@ export function Recipes({ recipes, store, act }: Props) {
         </ul>
       )}
     </div>
+  );
+}
+
+function Heart({ on, title, onToggle }: { on: boolean; title: string; onToggle: () => void }) {
+  return (
+    <button
+      className={`heart${on ? ' on' : ''}`}
+      aria-pressed={on}
+      aria-label={on ? `Remove ${title} from favourites` : `Add ${title} to favourites`}
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggle();
+      }}
+    >
+      {on ? '♥' : '♡'}
+    </button>
   );
 }
 

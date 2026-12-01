@@ -8,6 +8,7 @@ export interface Recipe {
   ingredients: string[];
   instructions: string[];
   totalTimeMinutes?: number;
+  favorite?: boolean;
   createdAt: string;
 }
 
