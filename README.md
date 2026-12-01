@@ -51,7 +51,7 @@ on each recipe.
    supabase functions deploy import-recipe
    ```
 5. **Connect the site:** in GitHub, *Settings > Secrets and variables > Actions > Variables*, add
-   `VITE_SUPABASE_URL` (Project URL) and `VITE_SUPABASE_ANON_KEY` (the `anon` public key) from
+   `VITE_SUPABASE_URL` (Project URL) and `VITE_SUPABASE_ANON_KEY` (the publishable key, `sb_publishable_…`, or the legacy `anon` public key) from
    Supabase *Project Settings > API*. These are public values by design; the database rules
    protect your data. Then re-run the *Deploy to GitHub Pages* workflow.
 6. **Pages:** *Settings > Pages > Source: GitHub Actions*. On a free GitHub plan, Pages needs a
