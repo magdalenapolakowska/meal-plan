@@ -18,6 +18,8 @@ export interface PlannedMeal {
   date: string;
   recipeId: string;
   servings: number;
+  /** Set when this meal is leftovers from another planned meal; it adds nothing to the shopping list. */
+  leftoverOf?: string;
 }
 
 /** Something always at home (fridge or pantry), left off the shopping list. Shared by the household. */

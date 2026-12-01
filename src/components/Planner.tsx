@@ -73,7 +73,7 @@ export function Planner({
       return;
     }
     await act(async () => {
-      for (const m of prev) {
+      for (const m of prev.filter((x) => !x.leftoverOf)) {
         const date = toIsoDate(addDays(new Date(`${m.date}T12:00:00`), 7));
         await store.addMeal({ date, recipeId: m.recipeId, servings: m.servings });
       }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Store } from '../lib/store';
 import type { PlannedMeal, Recipe } from '../lib/types';
-import { toIsoDate, weekDays } from '../lib/dates';
+import { addDays, toIsoDate, weekDays } from '../lib/dates';
 import { pickDinner } from '../lib/pick';
 
 interface Props {
@@ -17,6 +17,7 @@ interface Props {
 }
 
 const DEFAULT_SERVINGS = 2;
+const LEFTOVER_SERVINGS = 2;
 
 export function WeekPlan({ monday, meals, recipes, recipeMap, store, act, onOpenRecipes, onCopyPrevious }: Props) {
   const today = toIsoDate(new Date());
@@ -26,6 +27,31 @@ export function WeekPlan({ monday, meals, recipes, recipeMap, store, act, onOpen
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [copying, setCopying] = useState(false);
+
+  const byId = new Map(meals.map((m) => [m.id, m]));
+
+  const addLeftovers = (m: PlannedMeal, date: string) =>
+    act(async () => {
+      await store.addMeal({ date, recipeId: m.recipeId, servings: LEFTOVER_SERVINGS, leftoverOf: m.id });
+      await store.updateMeal(m.id, { servings: m.servings + LEFTOVER_SERVINGS });
+    });
+
+  /** Changing or removing leftovers also changes how much is cooked for the original meal. */
+  const setServings = (m: PlannedMeal, n: number) =>
+    act(async () => {
+      const source = m.leftoverOf ? byId.get(m.leftoverOf) : undefined;
+      await store.updateMeal(m.id, { servings: n });
+      if (source) await store.updateMeal(source.id, { servings: Math.max(1, source.servings + n - m.servings) });
+    });
+
+  const remove = (m: PlannedMeal) =>
+    act(async () => {
+      const source = m.leftoverOf ? byId.get(m.leftoverOf) : undefined;
+      await store.deleteMeal(m.id);
+      if (source) await store.updateMeal(source.id, { servings: Math.max(1, source.servings - m.servings) });
+      // Leftovers of a removed meal go with it.
+      for (const l of meals.filter((x) => x.leftoverOf === m.id)) await store.deleteMeal(l.id);
+    });
 
   const move = (id: string, date: string) => {
     const m = meals.find((x) => x.id === id);
@@ -90,10 +116,29 @@ export function WeekPlan({ monday, meals, recipes, recipeMap, store, act, onOpen
                 >
                   <div className="meal-title">
                     <Thumb recipe={r} />
-                    <span>{r?.title ?? 'Deleted recipe'}</span>
+                    <span>
+                      {m.leftoverOf && <span className="tag">Leftovers</span>}
+                      {r?.title ?? 'Deleted recipe'}
+                    </span>
                   </div>
                   <div className="meal-actions">
-                    <Servings value={m.servings} onChange={(n) => act(() => store.updateMeal(m.id, { servings: n }))} />
+                    <Servings value={m.servings} onChange={(n) => setServings(m, n)} />
+                    {!m.leftoverOf && (
+                      <label className="leftovers" title="Cook extra and eat it another day">
+                        <span aria-hidden>+ Leftovers</span>
+                        <select aria-label="Cook extra for leftovers on" value="" onChange={(e) => e.target.value && addLeftovers(m, e.target.value)}>
+                          <option value="">Leftovers for…</option>
+                          {[1, 2, 3].map((n) => {
+                            const x = addDays(new Date(`${date}T12:00:00`), n);
+                            return (
+                              <option key={n} value={toIsoDate(x)}>
+                                {x.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}
+                              </option>
+                            );
+                          })}
+                        </select>
+                      </label>
+                    )}
                     <label className="move" title="Move to another day">
                       <span aria-hidden>⇅</span>
                       <select aria-label="Move to another day" value={date} onChange={(e) => move(m.id, e.target.value)}>
@@ -104,7 +149,7 @@ export function WeekPlan({ monday, meals, recipes, recipeMap, store, act, onOpen
                         ))}
                       </select>
                     </label>
-                    <button className="icon" aria-label="Remove meal" onClick={() => act(() => store.deleteMeal(m.id))}>×</button>
+                    <button className="icon" aria-label="Remove meal" onClick={() => remove(m)}>×</button>
                   </div>
                 </div>
               );
