@@ -32,7 +32,7 @@ on each recipe.
 
 1. Create a free project at [supabase.com](https://supabase.com) (region: Frankfurt or Stockholm).
 2. **Database:** open *SQL Editor*, paste [`supabase/migrations/20261201000000_init.sql`](supabase/migrations/20261201000000_init.sql)
-   and run it. Then add the two of you (lowercase emails):
+   and run it, then do the same with [`supabase/migrations/20261201010000_grants.sql`](supabase/migrations/20261201010000_grants.sql). Then add the two of you (lowercase emails):
    ```sql
    insert into public.members (email, display_name) values
      ('you@example.com', 'You'),
