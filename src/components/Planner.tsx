@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Store } from '../lib/store';
-import type { CheckedItem, ExtraItem, PlannedMeal, Recipe } from '../lib/types';
+import type { CheckedItem, ExtraItem, PantryItem, PlannedMeal, Recipe } from '../lib/types';
 import { addDays, isoWeek, mondayOf, toIsoDate, weekKey } from '../lib/dates';
 import { WeekPlan } from './WeekPlan';
 import { Recipes } from './Recipes';
@@ -13,6 +13,7 @@ export interface WeekData {
   meals: PlannedMeal[];
   extras: ExtraItem[];
   checked: CheckedItem[];
+  pantry: PantryItem[];
 }
 
 export function Planner({
@@ -21,7 +22,7 @@ export function Planner({
   const [tab, setTab] = useState<Tab>('plan');
   const [monday, setMonday] = useState(() => mondayOf(new Date()));
   const [recipes, setRecipes] = useState<Recipe[]>([]);
-  const [week, setWeek] = useState<WeekData>({ meals: [], extras: [], checked: [] });
+  const [week, setWeek] = useState<WeekData>({ meals: [], extras: [], checked: [], pantry: [] });
   const [error, setError] = useState('');
 
   const wk = weekKey(monday);
@@ -30,11 +31,11 @@ export function Planner({
 
   const reload = useCallback(async () => {
     try {
-      const [r, meals, extras, checked] = await Promise.all([
-        store.listRecipes(), store.listMeals(from, to), store.listExtras(wk), store.listChecked(wk),
+      const [r, meals, extras, checked, pantry] = await Promise.all([
+        store.listRecipes(), store.listMeals(from, to), store.listExtras(wk), store.listChecked(wk), store.listPantry(),
       ]);
       setRecipes(r);
-      setWeek({ meals, extras, checked });
+      setWeek({ meals, extras, checked, pantry });
       setError('');
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

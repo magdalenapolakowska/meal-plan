@@ -1,5 +1,5 @@
 import type { ImportedRecipe } from '../../supabase/functions/_shared/recipe-jsonld';
-import type { CheckedItem, ExtraItem, PlannedMeal, Recipe } from './types';
+import type { CheckedItem, ExtraItem, PantryItem, PlannedMeal, Recipe } from './types';
 
 export type { ImportedRecipe };
 
@@ -16,6 +16,9 @@ export interface Store {
   listExtras(week: string): Promise<ExtraItem[]>;
   addExtra(week: string, text: string): Promise<void>;
   deleteExtra(id: string): Promise<void>;
+  listPantry(): Promise<PantryItem[]>;
+  addPantry(text: string): Promise<void>;
+  deletePantry(id: string): Promise<void>;
   listChecked(week: string): Promise<CheckedItem[]>;
   setChecked(week: string, key: string, checked: boolean): Promise<void>;
   importRecipe(url: string): Promise<ImportedRecipe>;

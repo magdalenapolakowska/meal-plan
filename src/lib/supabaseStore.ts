@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Store } from './store';
-import type { CheckedItem, ExtraItem, Recipe } from './types';
+import type { CheckedItem, ExtraItem, PantryItem, Recipe } from './types';
 
 interface RecipeRow {
   id: string;
@@ -65,6 +65,14 @@ export function createSupabaseStore(sb: SupabaseClient): Store {
     listExtras: async (week) => (check(await sb.from('extra_items').select('id,week,text').eq('week', week).order('created_at')) ?? []) as ExtraItem[],
     addExtra: async (week, text) => void check(await sb.from('extra_items').insert({ week, text })),
     deleteExtra: async (id) => void check(await sb.from('extra_items').delete().eq('id', id)),
+    listPantry: async () => {
+      const res = await sb.from('pantry_items').select('id,text').order('text');
+      // Until the pantry table exists, act as if it is empty instead of breaking the whole app.
+      if (res.error && /pantry_items|does not exist|schema cache/i.test(res.error.message)) return [];
+      return (check(res) ?? []) as PantryItem[];
+    },
+    addPantry: async (text) => void check(await sb.from('pantry_items').insert({ text })),
+    deletePantry: async (id) => void check(await sb.from('pantry_items').delete().eq('id', id)),
     listChecked: async (week) => (check(await sb.from('checked_items').select('week,key').eq('week', week)) ?? []) as CheckedItem[],
     setChecked: async (week, key, checked) =>
       void check(checked

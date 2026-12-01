@@ -19,6 +19,12 @@ export interface PlannedMeal {
   servings: number;
 }
 
+/** Something always at home (fridge or pantry), left off the shopping list. Shared by the household. */
+export interface PantryItem {
+  id: string;
+  text: string;
+}
+
 export interface ExtraItem {
   id: string;
   /** ISO week key, e.g. "2026-W50". */
