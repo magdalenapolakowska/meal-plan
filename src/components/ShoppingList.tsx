@@ -72,6 +72,18 @@ export function ShoppingList({ weekKey, week, recipeMap, store, act }: Props) {
         </span>
       </label>
       <span className="item-actions">
+        {!r.extraId && (
+          <button
+            className="icon home"
+            title="We always have this"
+            aria-label={`Always at home: ${r.name}`}
+            onClick={() => act(() => store.addPantry(r.name))}
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
         <a className="nemlig" href={nemligSearchUrl(r.name)} target="_blank" rel="noreferrer" aria-label={`Find ${r.name} on nemlig.com`}>
           nemlig ↗
         </a>
@@ -87,7 +99,7 @@ export function ShoppingList({ weekKey, week, recipeMap, store, act }: Props) {
       ) : (
         <>
           <p className="muted small">
-            Tick things off as you shop. Each “nemlig” link opens a search on nemlig.com, where you add the product to your basket.
+            Tick things off as you shop. Tap the house if you always have something at home. Each “nemlig” link opens a search on nemlig.com, where you add the product to your basket.
           </p>
           {groups.map((g) => (
             <section key={g.aisle.id} className="aisle">
