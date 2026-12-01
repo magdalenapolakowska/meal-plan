@@ -45,7 +45,7 @@ export function Recipes({ recipes, store, act }: Props) {
             <> · <a href={open.sourceUrl} target="_blank" rel="noreferrer">{new URL(open.sourceUrl).hostname.replace(/^www\./, '')}</a></>
           )}
         </p>
-        {open.imageUrl && <img className="hero" src={open.imageUrl} alt="" />}
+        {open.imageUrl && <img className="hero" src={open.imageUrl} alt="" referrerPolicy="no-referrer" />}
         <div className="detail-cols">
           <section>
             <h3>Ingredients</h3>
@@ -88,7 +88,7 @@ export function Recipes({ recipes, store, act }: Props) {
           {shown.map((r) => (
             <li key={r.id}>
               <button className="recipe-card" onClick={() => setOpenId(r.id)}>
-                {r.imageUrl ? <img src={r.imageUrl} alt="" loading="lazy" /> : <div className="placeholder" aria-hidden>🍲</div>}
+                {r.imageUrl ? <img src={r.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <div className="placeholder" aria-hidden>{r.title.trim()[0]?.toUpperCase()}</div>}
                 <span className="title">{r.title}</span>
                 <span className="muted small">
                   {r.servings} pers.{r.totalTimeMinutes ? ` · ${r.totalTimeMinutes} min` : ''}

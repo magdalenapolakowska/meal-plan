@@ -35,7 +35,7 @@ export function WeekPlan({ monday, meals, recipes, recipeMap, store, act, onOpen
               return (
                 <div key={m.id} className="meal">
                   <div className="meal-title">
-                    {r?.imageUrl && <img src={r.imageUrl} alt="" loading="lazy" />}
+                    <Thumb recipe={r} />
                     <span>{r?.title ?? 'Deleted recipe'}</span>
                   </div>
                   <div className="meal-actions">
@@ -57,23 +57,51 @@ export function WeekPlan({ monday, meals, recipes, recipeMap, store, act, onOpen
   );
 }
 
+/** Small square picture for a recipe: its photo, or its first letter on a tint. */
+export function Thumb({ recipe, size = 48 }: { recipe?: Recipe; size?: number }) {
+  const style = { width: size, height: size };
+  if (recipe?.imageUrl) return <img className="thumb" style={style} src={recipe.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />;
+  return <span className="thumb thumb-letter" style={style} aria-hidden>{recipe?.title.trim()[0]?.toUpperCase() ?? '?'}</span>;
+}
+
+/**
+ * "+ Add meal" opens a list of recipes; picking one adds it to the day.
+ * A day can hold any number of meals, and the button stays for the next one.
+ */
 function AddMeal({ recipes, onAdd }: { recipes: Recipe[]; onAdd: (id: string) => void }) {
-  const [value, setValue] = useState('');
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const shown = recipes.filter((r) => r.title.toLowerCase().includes(query.toLowerCase()));
+  if (!open) {
+    return (
+      <button className="add-meal" onClick={() => setOpen(true)}>+ Add meal</button>
+    );
+  }
   return (
-    <select
-      className="add-meal"
-      aria-label="Add a meal"
-      value={value}
-      onChange={(e) => {
-        if (e.target.value) onAdd(e.target.value);
-        setValue('');
-      }}
-    >
-      <option value="">+ Add meal</option>
-      {recipes.map((r) => (
-        <option key={r.id} value={r.id}>{r.title}</option>
-      ))}
-    </select>
+    <div className="picker">
+      {recipes.length > 6 && (
+        <input type="search" placeholder="Search recipes" aria-label="Search recipes" value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
+      )}
+      <ul>
+        {shown.map((r) => (
+          <li key={r.id}>
+            <button
+              className="pick"
+              onClick={() => {
+                onAdd(r.id);
+                setOpen(false);
+                setQuery('');
+              }}
+            >
+              <Thumb recipe={r} size={40} />
+              <span>{r.title}</span>
+            </button>
+          </li>
+        ))}
+        {shown.length === 0 && <li className="muted small">No recipes match.</li>}
+      </ul>
+      <button className="link small" onClick={() => { setOpen(false); setQuery(''); }}>Cancel</button>
+    </div>
   );
 }
 
