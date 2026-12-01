@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 
-/** Round initial button that opens a small menu: the signed-in email, password settings and sign out. */
+export interface AccountDialog {
+  label: string;
+  title: string;
+  hint?: string;
+  render: (close: () => void) => React.ReactNode;
+}
+
+/** Round initial button that opens a small menu: the signed-in person, settings dialogs and sign out. */
 export function AccountMenu({
-  email, onSignOut, passwordForm,
-}: { email?: string; onSignOut?: () => void; passwordForm?: (close: () => void) => React.ReactNode }) {
+  email, name, onSignOut, dialogs = [],
+}: { email?: string; name?: string; onSignOut?: () => void; dialogs?: AccountDialog[] }) {
   const [open, setOpen] = useState(false);
-  const [dialog, setDialog] = useState(false);
+  const [active, setActive] = useState<AccountDialog | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const dlg = useRef<HTMLDialogElement>(null);
 
@@ -21,11 +28,12 @@ export function AccountMenu({
   useEffect(() => {
     const d = dlg.current;
     if (!d) return;
-    if (dialog && !d.open) d.showModal?.();
-    if (!dialog && d.open) d.close();
-  }, [dialog]);
+    if (active && !d.open) d.showModal?.();
+    if (!active && d.open) d.close();
+  }, [active]);
 
-  const initial = (email?.[0] ?? '?').toUpperCase();
+  const initial = ((name || email)?.[0] ?? '?').toUpperCase();
+  const close = () => setActive(null);
 
   return (
     <div className="account-menu" ref={wrap}>
@@ -34,19 +42,24 @@ export function AccountMenu({
       </button>
       {open && (
         <div className="menu" role="menu">
-          {email && <div className="menu-email muted small">{email}</div>}
-          {passwordForm && (
-            <button role="menuitem" onClick={() => { setOpen(false); setDialog(true); }}>Change password</button>
+          {(name || email) && (
+            <div className="menu-email small">
+              {name && <strong>{name}</strong>}
+              {email && <span className="muted">{email}</span>}
+            </div>
           )}
+          {dialogs.map((d) => (
+            <button key={d.label} role="menuitem" onClick={() => { setOpen(false); setActive(d); }}>{d.label}</button>
+          ))}
           {onSignOut && <button role="menuitem" onClick={() => { setOpen(false); onSignOut(); }}>Sign out</button>}
         </div>
       )}
-      <dialog ref={dlg} className="sheet" onClose={() => setDialog(false)} onClick={(e) => { if (e.target === dlg.current) setDialog(false); }}>
-        {dialog && (
+      <dialog ref={dlg} className="sheet" onClose={close} onClick={(e) => { if (e.target === dlg.current) close(); }}>
+        {active && (
           <>
-            <h2>Password</h2>
-            <p className="muted small">Use it with your email to sign in on any browser or device.</p>
-            {passwordForm?.(() => setDialog(false))}
+            <h2>{active.title}</h2>
+            {active.hint && <p className="muted small">{active.hint}</p>}
+            {active.render(close)}
           </>
         )}
       </dialog>
