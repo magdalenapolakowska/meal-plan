@@ -1,0 +1,95 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Store } from './store';
+import type { CheckedItem, ExtraItem, Recipe } from './types';
+
+interface RecipeRow {
+  id: string;
+  title: string;
+  source_url: string | null;
+  image_url: string | null;
+  servings: number;
+  ingredients: string[];
+  instructions: string[];
+  total_time_minutes: number | null;
+  created_at: string;
+}
+
+const toRecipe = (r: RecipeRow): Recipe => ({
+  id: r.id,
+  title: r.title,
+  sourceUrl: r.source_url ?? undefined,
+  imageUrl: r.image_url ?? undefined,
+  servings: r.servings,
+  ingredients: r.ingredients,
+  instructions: r.instructions,
+  totalTimeMinutes: r.total_time_minutes ?? undefined,
+  createdAt: r.created_at,
+});
+
+function check<T>(res: { data: T; error: { message: string } | null }): T {
+  if (res.error) throw new Error(res.error.message);
+  return res.data;
+}
+
+/** Shared mode: data lives in Supabase and syncs between your devices. */
+export function createSupabaseStore(sb: SupabaseClient): Store {
+  return {
+    mode: 'shared',
+    listRecipes: async () => (check(await sb.from('recipes').select('*').order('title')) as RecipeRow[]).map(toRecipe),
+    saveRecipe: async (r) => {
+      const row = {
+        ...(r.id ? { id: r.id } : {}),
+        title: r.title,
+        source_url: r.sourceUrl ?? null,
+        image_url: r.imageUrl ?? null,
+        servings: r.servings,
+        ingredients: r.ingredients,
+        instructions: r.instructions,
+        total_time_minutes: r.totalTimeMinutes ?? null,
+      };
+      return toRecipe(check(await sb.from('recipes').upsert(row).select().single()) as RecipeRow);
+    },
+    deleteRecipe: async (id) => void check(await sb.from('recipes').delete().eq('id', id)),
+    listMeals: async (from, to) =>
+      (check(await sb.from('planned_meals').select('id,date,recipe_id,servings').gte('date', from).lte('date', to).order('created_at')) as {
+        id: string; date: string; recipe_id: string; servings: number;
+      }[]).map((m) => ({ id: m.id, date: m.date, recipeId: m.recipe_id, servings: m.servings })),
+    addMeal: async (m) => void check(await sb.from('planned_meals').insert({ date: m.date, recipe_id: m.recipeId, servings: m.servings })),
+    updateMeal: async (id, p) =>
+      void check(await sb.from('planned_meals').update({
+        ...(p.date ? { date: p.date } : {}),
+        ...(p.recipeId ? { recipe_id: p.recipeId } : {}),
+        ...(p.servings ? { servings: p.servings } : {}),
+      }).eq('id', id)),
+    deleteMeal: async (id) => void check(await sb.from('planned_meals').delete().eq('id', id)),
+    listExtras: async (week) => (check(await sb.from('extra_items').select('id,week,text').eq('week', week).order('created_at')) ?? []) as ExtraItem[],
+    addExtra: async (week, text) => void check(await sb.from('extra_items').insert({ week, text })),
+    deleteExtra: async (id) => void check(await sb.from('extra_items').delete().eq('id', id)),
+    listChecked: async (week) => (check(await sb.from('checked_items').select('week,key').eq('week', week)) ?? []) as CheckedItem[],
+    setChecked: async (week, key, checked) =>
+      void check(checked
+        ? await sb.from('checked_items').upsert({ week, key })
+        : await sb.from('checked_items').delete().eq('week', week).eq('key', key)),
+    importRecipe: async (url) => {
+      const { data, error } = await sb.functions.invoke('import-recipe', { body: { url } });
+      if (error) {
+        let message = error.message;
+        try {
+          const body = await (error as { context?: Response }).context?.json();
+          if (body?.error) message = body.error;
+        } catch {
+          /* keep generic message */
+        }
+        throw new Error(message);
+      }
+      return data.recipe;
+    },
+    subscribe: (fn) => {
+      const channel = sb
+        .channel('meal-plan')
+        .on('postgres_changes', { event: '*', schema: 'public' }, () => fn())
+        .subscribe();
+      return () => void sb.removeChannel(channel);
+    },
+  };
+}

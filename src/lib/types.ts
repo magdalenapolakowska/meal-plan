@@ -1,0 +1,32 @@
+export interface Recipe {
+  id: string;
+  title: string;
+  sourceUrl?: string;
+  imageUrl?: string;
+  /** How many portions the ingredient list is written for. */
+  servings: number;
+  ingredients: string[];
+  instructions: string[];
+  totalTimeMinutes?: number;
+  createdAt: string;
+}
+
+export interface PlannedMeal {
+  id: string;
+  /** ISO date, e.g. "2026-12-07". */
+  date: string;
+  recipeId: string;
+  servings: number;
+}
+
+export interface ExtraItem {
+  id: string;
+  /** ISO week key, e.g. "2026-W50". */
+  week: string;
+  text: string;
+}
+
+export interface CheckedItem {
+  week: string;
+  key: string;
+}
