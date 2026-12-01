@@ -3,6 +3,7 @@ import type { Store } from '../lib/store';
 import type { PlannedMeal, Recipe } from '../lib/types';
 import { addDays, toIsoDate, weekDays } from '../lib/dates';
 import { pickDinner } from '../lib/pick';
+import { CookingView } from './CookingView';
 
 interface Props {
   monday: Date;
@@ -27,6 +28,8 @@ export function WeekPlan({ monday, meals, recipes, recipeMap, store, act, onOpen
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [copying, setCopying] = useState(false);
+  const [cooking, setCooking] = useState<PlannedMeal | null>(null);
+  const cookingRecipe = cooking ? recipeMap.get(cooking.recipeId) : undefined;
 
   const byId = new Map(meals.map((m) => [m.id, m]));
 
@@ -60,6 +63,7 @@ export function WeekPlan({ monday, meals, recipes, recipeMap, store, act, onOpen
 
   return (
     <>
+    {cooking && cookingRecipe && <CookingView recipe={cookingRecipe} servings={cooking.servings} onClose={() => setCooking(null)} />}
     {meals.length === 0 && recipes.length > 0 && (
       <div className="copy-week">
         <button
@@ -120,6 +124,9 @@ export function WeekPlan({ monday, meals, recipes, recipeMap, store, act, onOpen
                       {m.leftoverOf && <span className="tag">Leftovers</span>}
                       {r?.title ?? 'Deleted recipe'}
                     </span>
+                    {r && !m.leftoverOf && (
+                      <button className="cook-btn" onClick={() => setCooking(m)} aria-label={`Cook ${r.title}`}>Cook</button>
+                    )}
                   </div>
                   <div className="meal-actions">
                     <Servings value={m.servings} onChange={(n) => setServings(m, n)} />
