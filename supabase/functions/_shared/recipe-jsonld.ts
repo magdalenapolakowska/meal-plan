@@ -1,4 +1,4 @@
-// Extracts a schema.org Recipe from a page's JSON-LD.
+// Extracts a schema.org Recipe from a page's JSON-LD, or from microdata (itemprop) as a fallback.
 // Pure TypeScript with no dependencies, so it runs in the Supabase Edge Function (Deno)
 // and in the app's unit tests (Node).
 
@@ -114,6 +114,79 @@ export function parseDuration(v: Json): number | undefined {
   return Number(m[1] ?? 0) * 1440 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0);
 }
 
+function attr(attrs: string, name: string): string | undefined {
+  const m = attrs.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i'));
+  return m ? m[1] ?? m[2] : undefined;
+}
+
+/** Inner HTML of the element whose opening tag ends at `start`, balancing nested tags of the same name. */
+function innerHtml(html: string, tag: string, start: number): string {
+  if (/^(img|meta|link|source|br|hr|input)$/i.test(tag)) return '';
+  const re = new RegExp(`<(/?)${tag}\\b[^>]*?(/?)>`, 'gi');
+  re.lastIndex = start;
+  let depth = 1;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html))) {
+    if (m[1]) depth--;
+    else if (!m[2]) depth++;
+    if (depth === 0) return html.slice(start, m.index);
+  }
+  return html.slice(start);
+}
+
+/** Splits an HTML blob into lines at list items, paragraphs and line breaks. */
+function htmlLines(s: string): string[] {
+  return s.split(/<\/?(?:li|p|ol|ul|div|h\d)\b[^>]*>|<br\s*\/?>|\n+/i).map(cleanText).filter(Boolean);
+}
+
+/** Reads schema.org Recipe microdata (itemscope/itemprop attributes in the page's HTML). */
+export function recipeFromMicrodata(html: string): ImportedRecipe | null {
+  const scope = html.search(/itemtype\s*=\s*["']https?:\/\/schema\.org\/Recipe\/?["']/i);
+  if (scope < 0) return null;
+  const props: Record<string, string[]> = {};
+  const lines: Record<string, string[][]> = {};
+  const ingredientValues: string[] = [];
+  const re = /<([a-z][a-z0-9]*)\b([^>]*\bitemprop\s*=\s*["']([^"']+)["'][^>]*)>/gi;
+  re.lastIndex = scope;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html))) {
+    const [, tag, attrs, names] = m;
+    const lower = tag.toLowerCase();
+    const inner = innerHtml(html, lower, re.lastIndex);
+    const value =
+      attr(attrs, 'content') ??
+      (lower === 'img' || lower === 'source' ? attr(attrs, 'data-lazy-src') ?? attr(attrs, 'data-src') ?? attr(attrs, 'src') : undefined) ??
+      (lower === 'a' || lower === 'link' ? attr(attrs, 'href') : undefined) ??
+      (lower === 'time' ? attr(attrs, 'datetime') : undefined) ??
+      inner;
+    for (const name of names.trim().split(/\s+/)) {
+      (props[name] ??= []).push(value);
+      if (name === 'recipeIngredient' || name === 'ingredients') ingredientValues.push(value);
+      (lines[name] ??= []).push(attr(attrs, 'content') != null ? [cleanText(value)] : htmlLines(inner));
+    }
+  }
+  const first = (k: string) => props[k]?.map(cleanText).find(Boolean);
+  const title = first('name');
+  const ingredients = ingredientValues.map(cleanText).filter(Boolean);
+  if (!title || !ingredients.length) return null;
+  const imageUrl = props.image?.map((v) => v.trim()).find((v) => /^https?:\/\//i.test(v));
+  const total = parseDuration(first('totalTime')) ??
+    (() => {
+      const p = parseDuration(first('prepTime')), c = parseDuration(first('cookTime'));
+      return p != null || c != null ? (p ?? 0) + (c ?? 0) : undefined;
+    })();
+  // Steps nested as HowToStep items expose their own "text" props; otherwise split the instruction blocks.
+  const steps = props.recipeInstructions ? (lines.recipeInstructions ?? []).flat() : [];
+  return {
+    title,
+    imageUrl,
+    servings: parseServings(first('recipeYield')),
+    ingredients,
+    instructions: steps.length ? steps : (lines.text ?? []).flat(),
+    totalTimeMinutes: total,
+  };
+}
+
 export function recipeFromHtml(html: string): ImportedRecipe | null {
   for (const block of extractJsonLdBlocks(html)) {
     const r = findRecipe(block);
@@ -135,5 +208,5 @@ export function recipeFromHtml(html: string): ImportedRecipe | null {
       totalTimeMinutes: total,
     };
   }
-  return null;
+  return recipeFromMicrodata(html);
 }
