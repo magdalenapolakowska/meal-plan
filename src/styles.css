@@ -135,3 +135,4 @@ details summary { cursor: pointer; margin-bottom: 0.5rem; }
   .detail-cols { grid-template-columns: 1fr; }
   .recipe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.password-form { max-width: 420px; margin: 0 auto 1rem; padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius, 16px); }
