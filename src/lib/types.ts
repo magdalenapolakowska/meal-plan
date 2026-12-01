@@ -9,6 +9,10 @@ export interface Recipe {
   instructions: string[];
   totalTimeMinutes?: number;
   favorite?: boolean;
+  /** Shared household rating, 1 to 5 stars. */
+  rating?: number;
+  /** Note for next time, e.g. "more chili". */
+  ratingNote?: string;
   createdAt: string;
 }
 

@@ -12,6 +12,8 @@ interface RecipeRow {
   instructions: string[];
   total_time_minutes: number | null;
   favorite?: boolean | null;
+  rating?: number | null;
+  rating_note?: string | null;
   created_at: string;
 }
 
@@ -25,6 +27,8 @@ const toRecipe = (r: RecipeRow): Recipe => ({
   instructions: r.instructions,
   totalTimeMinutes: r.total_time_minutes ?? undefined,
   favorite: r.favorite ?? false,
+  rating: r.rating ?? undefined,
+  ratingNote: r.rating_note ?? undefined,
   createdAt: r.created_at,
 });
 
@@ -52,6 +56,13 @@ export function createSupabaseStore(sb: SupabaseClient): Store {
       return toRecipe(check(await sb.from('recipes').upsert(row).select().single()) as RecipeRow);
     },
     deleteRecipe: async (id) => void check(await sb.from('recipes').delete().eq('id', id)),
+    setRating: async (id, rating, note) => {
+      const res = await sb.from('recipes').update({ rating, rating_note: note.trim() || null }).eq('id', id);
+      if (res.error && /rating/i.test(res.error.message)) {
+        throw new Error('Ratings need a one-time database update. Ask Claude for the SQL snippet.');
+      }
+      check(res);
+    },
     setFavorite: async (id, favorite) => {
       const res = await sb.from('recipes').update({ favorite }).eq('id', id);
       if (res.error && /favorite/i.test(res.error.message)) {

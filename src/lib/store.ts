@@ -10,6 +10,7 @@ export interface Store {
   saveRecipe(r: Omit<Recipe, 'id' | 'createdAt'> & { id?: string }): Promise<Recipe>;
   deleteRecipe(id: string): Promise<void>;
   setFavorite(id: string, favorite: boolean): Promise<void>;
+  setRating(id: string, rating: number | null, note: string): Promise<void>;
   listMeals(fromDate: string, toDate: string): Promise<PlannedMeal[]>;
   addMeal(m: Omit<PlannedMeal, 'id'>): Promise<void>;
   updateMeal(id: string, patch: Partial<Omit<PlannedMeal, 'id'>>): Promise<void>;

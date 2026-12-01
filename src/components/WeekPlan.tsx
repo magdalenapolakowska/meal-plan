@@ -63,7 +63,12 @@ export function WeekPlan({ monday, meals, recipes, recipeMap, store, act, onOpen
 
   return (
     <>
-    {cooking && cookingRecipe && <CookingView recipe={cookingRecipe} servings={cooking.servings} onClose={() => setCooking(null)} />}
+    {cooking && cookingRecipe && <CookingView
+        recipe={cookingRecipe}
+        servings={cooking.servings}
+        onClose={() => setCooking(null)}
+        onRate={(r, n) => act(() => store.setRating(cookingRecipe.id, r, n))}
+      />}
     {meals.length === 0 && recipes.length > 0 && (
       <div className="copy-week">
         <button

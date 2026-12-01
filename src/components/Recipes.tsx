@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Store } from '../lib/store';
 import type { Recipe } from '../lib/types';
 import { CookingView } from './CookingView';
+import { RatingForm, Stars } from './Rating';
 
 interface Props {
   recipes: Recipe[];
@@ -53,6 +54,15 @@ export function Recipes({ recipes, store, act }: Props) {
           )}
         </p>
         {open.imageUrl && <img className="hero" src={open.imageUrl} alt="" referrerPolicy="no-referrer" />}
+        <section className="rating-box">
+          <h3>Our rating</h3>
+          <RatingForm
+            key={`${open.id}:${open.rating ?? ''}:${open.ratingNote ?? ''}`}
+            rating={open.rating}
+            note={open.ratingNote}
+            onSave={(r, n) => act(() => store.setRating(open.id, r, n))}
+          />
+        </section>
         <div className="detail-cols">
           <section>
             <h3>Ingredients</h3>
@@ -63,7 +73,9 @@ export function Recipes({ recipes, store, act }: Props) {
             <ol>{open.instructions.map((s, n) => <li key={n}>{s}</li>)}</ol>
           </section>
         </div>
-        {cooking && <CookingView recipe={open} onClose={() => setCooking(false)} />}
+        {cooking && (
+          <CookingView recipe={open} onClose={() => setCooking(false)} onRate={(r, n) => act(() => store.setRating(open.id, r, n))} />
+        )}
         <button className="primary cook-start" onClick={() => setCooking(true)}>Start cooking</button>
         <div className="row">
           <button onClick={() => setDraft({ ...open })}>Edit</button>
@@ -107,6 +119,7 @@ export function Recipes({ recipes, store, act }: Props) {
               <button className="recipe-card" onClick={() => setOpenId(r.id)}>
                 {r.imageUrl ? <img src={r.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <div className="placeholder" aria-hidden>{r.title.trim()[0]?.toUpperCase()}</div>}
                 <span className="title">{r.title}</span>
+                {r.rating && <Stars value={r.rating} size="sm" />}
                 <span className="muted small">
                   {r.servings} pers.{r.totalTimeMinutes ? ` · ${r.totalTimeMinutes} min` : ''}
                 </span>
