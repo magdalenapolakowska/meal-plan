@@ -6,6 +6,7 @@ import { createSupabaseStore } from './lib/supabaseStore';
 import type { Store } from './lib/store';
 import { SetPassword, SignIn } from './components/SignIn';
 import { Planner } from './components/Planner';
+import { SetName } from './components/SetName';
 
 export function App() {
   const [session, setSession] = useState<Session | null | undefined>(supabase ? undefined : null);
@@ -22,14 +23,35 @@ export function App() {
     return session ? createSupabaseStore(supabase) : null;
   }, [session]);
 
+  const meta = session?.user.user_metadata as { display_name?: string } | undefined;
+  const name = meta?.display_name?.trim() || undefined;
+
   if (supabase && session === undefined) return <div className="center muted">Loading…</div>;
   if (supabase && !session) return <SignIn client={supabase} />;
   return (
     <Planner
       store={store!}
       userEmail={session?.user.email}
+      userName={name}
       onSignOut={supabase ? () => void supabase!.auth.signOut() : undefined}
-      passwordForm={supabase ? (close) => <SetPassword client={supabase!} onDone={close} /> : undefined}
+      accountDialogs={
+        supabase
+          ? [
+              {
+                label: 'Change name',
+                title: 'Your name',
+                hint: 'Shown in the greeting at the top.',
+                render: (close) => <SetName client={supabase!} current={name} onDone={close} />,
+              },
+              {
+                label: 'Change password',
+                title: 'Password',
+                hint: 'Use it with your email to sign in on any browser or device.',
+                render: (close) => <SetPassword client={supabase!} onDone={close} />,
+              },
+            ]
+          : undefined
+      }
     />
   );
 }
