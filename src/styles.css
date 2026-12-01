@@ -23,25 +23,6 @@
   font-size: 16px;
   line-height: 1.45;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #2a231d;
-    --paper-line: #362d25;
-    --card: #332a22;
-    --ink: #efe6d6;
-    --muted: #bfae98;
-    --rule: #4b3f33;
-    --accent: #a9c48f;
-    --accent-text: #1f2a17;
-    --accent-soft: #3a4630;
-    --highlight: #8a6d1f;
-    --highlight-ink: #fff6dc;
-    --tape: #4d5a3f;
-    --danger: #ec8a72;
-    --shadow: rgba(0, 0, 0, 0.35);
-    color-scheme: dark;
-  }
-}
 * { box-sizing: border-box; }
 body {
   margin: 0;
