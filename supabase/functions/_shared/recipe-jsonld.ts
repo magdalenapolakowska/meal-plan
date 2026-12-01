@@ -139,6 +139,31 @@ function htmlLines(s: string): string[] {
   return s.split(/<\/?(?:li|p|ol|ul|div|h\d)\b[^>]*>|<br\s*\/?>|\n+/i).map(cleanText).filter(Boolean);
 }
 
+function metaContent(html: string, prop: string): string | undefined {
+  const re = new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]*>`, 'i');
+  const tag = html.match(re)?.[0];
+  return tag ? attr(tag, 'content') : undefined;
+}
+
+/**
+ * The recipe's title. Falls back to the page's own title when the markup only names the site
+ * (some sites put the publisher's name first), trimming a trailing " - Site name".
+ */
+export function pageTitle(html: string, found?: string): string | undefined {
+  const site = cleanText(metaContent(html, 'og:site_name') ?? '').toLowerCase();
+  const isSite = (t?: string) => !t || (!!site && t.toLowerCase() === site);
+  if (!isSite(found)) return found;
+  const h1 = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1];
+  const candidates = [metaContent(html, 'og:title'), h1 && cleanText(h1), html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]];
+  for (const c of candidates) {
+    if (!c) continue;
+    let t = cleanText(c);
+    if (site) t = t.replace(new RegExp(`\\s*[-|–—:·]\\s*${site.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i'), '').trim();
+    if (!isSite(t)) return t;
+  }
+  return found;
+}
+
 /** Reads schema.org Recipe microdata (itemscope/itemprop attributes in the page's HTML). */
 export function recipeFromMicrodata(html: string): ImportedRecipe | null {
   const scope = html.search(/itemtype\s*=\s*["']https?:\/\/schema\.org\/Recipe\/?["']/i);
@@ -146,6 +171,9 @@ export function recipeFromMicrodata(html: string): ImportedRecipe | null {
   const props: Record<string, string[]> = {};
   const lines: Record<string, string[][]> = {};
   const ingredientValues: string[] = [];
+  /** Props of the recipe itself, not of nested items such as the author, publisher or rating. */
+  const own: Record<string, string[]> = {};
+  const nested: Array<[number, number]> = [];
   const re = /<([a-z][a-z0-9]*)\b([^>]*\bitemprop\s*=\s*["']([^"']+)["'][^>]*)>/gi;
   re.lastIndex = scope;
   let m: RegExpExecArray | null;
@@ -153,6 +181,8 @@ export function recipeFromMicrodata(html: string): ImportedRecipe | null {
     const [, tag, attrs, names] = m;
     const lower = tag.toLowerCase();
     const inner = innerHtml(html, lower, re.lastIndex);
+    const inNested = nested.some(([a, b]) => m!.index > a && m!.index < b);
+    if (/\bitemscope\b/i.test(attrs)) nested.push([m.index, re.lastIndex + inner.length]);
     const value =
       attr(attrs, 'content') ??
       (lower === 'img' || lower === 'source' ? attr(attrs, 'data-lazy-src') ?? attr(attrs, 'data-src') ?? attr(attrs, 'src') : undefined) ??
@@ -161,15 +191,16 @@ export function recipeFromMicrodata(html: string): ImportedRecipe | null {
       inner;
     for (const name of names.trim().split(/\s+/)) {
       (props[name] ??= []).push(value);
+      if (!inNested) (own[name] ??= []).push(value);
       if (name === 'recipeIngredient' || name === 'ingredients') ingredientValues.push(value);
       (lines[name] ??= []).push(attr(attrs, 'content') != null ? [cleanText(value)] : htmlLines(inner));
     }
   }
-  const first = (k: string) => props[k]?.map(cleanText).find(Boolean);
-  const title = first('name');
+  const first = (k: string) => (own[k] ?? props[k])?.map(cleanText).find(Boolean);
+  const title = pageTitle(html, first('name'));
   const ingredients = ingredientValues.map(cleanText).filter(Boolean);
   if (!title || !ingredients.length) return null;
-  const imageUrl = props.image?.map((v) => v.trim()).find((v) => /^https?:\/\//i.test(v));
+  const imageUrl = (own.image ?? props.image)?.map((v) => v.trim()).find((v) => /^https?:\/\//i.test(v));
   const total = parseDuration(first('totalTime')) ??
     (() => {
       const p = parseDuration(first('prepTime')), c = parseDuration(first('cookTime'));
@@ -200,7 +231,7 @@ export function recipeFromHtml(html: string): ImportedRecipe | null {
         return p != null || c != null ? (p ?? 0) + (c ?? 0) : undefined;
       })();
     return {
-      title: str(r.name) ?? 'Untitled recipe',
+      title: pageTitle(html, str(r.name)) ?? 'Untitled recipe',
       imageUrl: image(r.image),
       servings: parseServings(r.recipeYield),
       ingredients,
