@@ -46,3 +46,20 @@ describe('recipeFromHtml microdata fallback', () => {
     expect(recipeFromHtml('<div itemscope itemtype="https://schema.org/Article"><h1 itemprop="name">x</h1></div>')).toBeNull();
   });
 });
+
+describe('recipe titles', () => {
+  it('ignores names of nested items such as the publisher', () => {
+    const html = `<div itemscope itemtype="https://schema.org/Recipe">
+      <div itemprop="publisher" itemscope itemtype="https://schema.org/Organization"><meta itemprop="name" content="Valdemarsro"><img itemprop="logo" src="https://v.dk/logo.png"></div>
+      <h1 itemprop="name">Porresuppe</h1>
+      <span itemprop="recipeIngredient">4 porrer</span></div>`;
+    expect(recipeFromHtml(html)?.title).toBe('Porresuppe');
+  });
+
+  it('uses the page title when the recipe is only named after the site', () => {
+    const html = `<html><head><meta property="og:site_name" content="Valdemarsro"><meta property="og:title" content="Porresuppe - Valdemarsro"></head>
+      <body><div itemscope itemtype="https://schema.org/Recipe"><meta itemprop="name" content="Valdemarsro">
+      <span itemprop="recipeIngredient">4 porrer</span></div></body></html>`;
+    expect(recipeFromHtml(html)?.title).toBe('Porresuppe');
+  });
+});
