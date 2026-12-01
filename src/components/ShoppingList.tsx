@@ -5,6 +5,7 @@ import { buildShoppingList } from '../lib/shopping';
 import { ingredientKey } from '../lib/ingredients';
 import { nemligSearchUrl } from '../lib/nemlig';
 import { isAtHome } from '../lib/pantry';
+import { AISLES, OTHER, aisleFor } from '../lib/aisles';
 import type { WeekData } from './Planner';
 
 interface Props {
@@ -43,10 +44,15 @@ export function ShoppingList({ weekKey, week, recipeMap, store, act }: Props) {
   }, [week, recipeMap]);
 
   const todo = rows.filter((r) => !checked.has(r.key));
+  const groups = [...AISLES, OTHER]
+    .map((a) => ({ aisle: a, rows: todo.filter((r) => aisleFor(r.name).id === a.id) }))
+    .filter((g) => g.rows.length > 0);
   const done = rows.filter((r) => checked.has(r.key));
 
   async function copy() {
-    const text = todo.map((r) => `${r.amount ? r.amount + ' ' : ''}${r.name}`).join('\n');
+    const text = groups
+      .map((g) => [g.aisle.label, ...g.rows.map((r) => `- ${r.amount ? r.amount + ' ' : ''}${r.name}`)].join('\n'))
+      .join('\n\n');
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -83,7 +89,12 @@ export function ShoppingList({ weekKey, week, recipeMap, store, act }: Props) {
           <p className="muted small">
             Tick things off as you shop. Each “nemlig” link opens a search on nemlig.com, where you add the product to your basket.
           </p>
-          <ul className="list">{todo.map(item)}</ul>
+          {groups.map((g) => (
+            <section key={g.aisle.id} className="aisle">
+              <h3>{g.aisle.label}</h3>
+              <ul className="list">{g.rows.map(item)}</ul>
+            </section>
+          ))}
           {atHome.length > 0 && (
             <details>
               <summary className="muted">{atHome.length} already at home</summary>
