@@ -1,0 +1,29 @@
+name: Deploy recipe import function
+
+# Deploys supabase/functions/import-recipe to your Supabase project, so you
+# don't need the Supabase CLI on your own computer.
+# Needs, under Settings > Secrets and variables > Actions:
+#   Secret   SUPABASE_ACCESS_TOKEN  (supabase.com > Account > Access Tokens)
+#   Variable SUPABASE_PROJECT_REF   (the id in your project's URL, e.g. abcdefghijklmnop)
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/functions/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ vars.SUPABASE_PROJECT_REF != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase functions deploy import-recipe --project-ref "$PROJECT_REF"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
