@@ -135,4 +135,14 @@ details summary { cursor: pointer; margin-bottom: 0.5rem; }
   .detail-cols { grid-template-columns: 1fr; }
   .recipe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.password-form { max-width: 420px; margin: 0 auto 1rem; padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius, 16px); }
+.account-menu { position: relative; }
+.avatar { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border); font-weight: 700; font-size: 0.9rem; }
+.avatar[aria-expanded="true"] { border-color: var(--accent); }
+.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 220px; padding: 0.4rem; display: grid; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 10px 30px rgba(30, 43, 38, 0.10); }
+.menu-email { padding: 0.5rem 0.75rem 0.6rem; border-bottom: 1px solid var(--border); margin-bottom: 0.3rem; overflow: hidden; text-overflow: ellipsis; }
+.menu button { justify-content: flex-start; text-align: left; background: none; border: none; color: var(--text); font-weight: 500; padding: 0.6rem 0.75rem; min-height: 0; border-radius: 10px; }
+.menu button:hover, .menu button:focus-visible { background: var(--accent-soft); }
+dialog.sheet { width: min(420px, calc(100vw - 32px)); padding: 1.5rem; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: 0 20px 50px rgba(30, 43, 38, 0.15); }
+dialog.sheet::backdrop { background: rgba(30, 43, 38, 0.25); }
+dialog.sheet h2 { font-size: 1.15rem; margin: 0 0 0.25rem; }
+dialog.sheet > p { margin: 0 0 1rem; }

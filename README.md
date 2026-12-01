@@ -42,7 +42,7 @@ on each recipe.
 3. **Sign-in links:** under *Authentication > URL Configuration*, set *Site URL* to
    `https://<github-user>.github.io/meal-plan/` and add the same URL under *Redirect URLs*.
    The link signs you in in whichever browser it opens. To use another browser (say Safari when
-   links open in Chrome), sign in with the link once, tap *Password* to set one, then sign in with
+   links open in Chrome), sign in with the link once, open the round account button > *Change password* to set one, then sign in with
    email and password there.
 4. **Recipe import function:** either let GitHub deploy it: add the secret `SUPABASE_ACCESS_TOKEN`
    (supabase.com > *Account > Access Tokens*) and the variable `SUPABASE_PROJECT_REF` (the id in your
