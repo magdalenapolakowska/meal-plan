@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Store } from '../lib/store';
 import type { PlannedMeal, Recipe } from '../lib/types';
 import { toIsoDate, weekDays } from '../lib/dates';
+import { pickDinner } from '../lib/pick';
 
 interface Props {
   monday: Date;
@@ -19,7 +20,8 @@ const DEFAULT_SERVINGS = 2;
 
 export function WeekPlan({ monday, meals, recipes, recipeMap, store, act, onOpenRecipes, onCopyPrevious }: Props) {
   const today = toIsoDate(new Date());
-  const sorted = [...recipes].sort((a, b) => a.title.localeCompare(b.title, 'da'));
+  const sorted = [...recipes].sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite) || a.title.localeCompare(b.title, 'da'));
+  const planned = new Set(meals.map((m) => m.recipeId));
   const days = weekDays(monday);
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -110,7 +112,7 @@ export function WeekPlan({ monday, meals, recipes, recipeMap, store, act, onOpen
             {recipes.length === 0 ? (
               dayMeals.length === 0 && <button className="link small" onClick={onOpenRecipes}>Add a recipe first</button>
             ) : (
-              <AddMeal recipes={sorted} onAdd={(recipeId) => act(() => store.addMeal({ date, recipeId, servings: DEFAULT_SERVINGS }))} />
+              <AddMeal recipes={sorted} planned={planned} onAdd={(recipeId) => act(() => store.addMeal({ date, recipeId, servings: DEFAULT_SERVINGS }))} />
             )}
           </section>
         );
@@ -131,7 +133,7 @@ export function Thumb({ recipe, size = 48 }: { recipe?: Recipe; size?: number })
  * "+ Add meal" opens a list of recipes; picking one adds it to the day.
  * A day can hold any number of meals, and the button stays for the next one.
  */
-function AddMeal({ recipes, onAdd }: { recipes: Recipe[]; onAdd: (id: string) => void }) {
+function AddMeal({ recipes, planned, onAdd }: { recipes: Recipe[]; planned: Set<string>; onAdd: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const shown = recipes.filter((r) => r.title.toLowerCase().includes(query.toLowerCase()));
@@ -144,6 +146,19 @@ function AddMeal({ recipes, onAdd }: { recipes: Recipe[]; onAdd: (id: string) =>
     <div className="picker">
       {recipes.length > 6 && (
         <input type="search" placeholder="Search recipes" aria-label="Search recipes" value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
+      )}
+      {!query && recipes.length > 1 && (
+        <button
+          className="pick surprise"
+          onClick={() => {
+            const r = pickDinner(recipes, planned);
+            if (r) onAdd(r.id);
+            setOpen(false);
+          }}
+        >
+          <span className="thumb thumb-letter" style={{ width: 40, height: 40 }} aria-hidden>?</span>
+          <span>Surprise me</span>
+        </button>
       )}
       <ul>
         {shown.map((r) => (
@@ -158,6 +173,7 @@ function AddMeal({ recipes, onAdd }: { recipes: Recipe[]; onAdd: (id: string) =>
             >
               <Thumb recipe={r} size={40} />
               <span>{r.title}</span>
+              {r.favorite && <span className="fav-dot" aria-label="Favourite">♥</span>}
             </button>
           </li>
         ))}

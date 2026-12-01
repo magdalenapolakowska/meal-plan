@@ -49,6 +49,10 @@ export function createLocalStore(): Store {
       data = { ...data, recipes: data.recipes.filter((r) => r.id !== id), meals: data.meals.filter((m) => m.recipeId !== id) };
       save();
     },
+    setFavorite: async (id, favorite) => {
+      data = { ...data, recipes: data.recipes.map((r) => (r.id === id ? { ...r, favorite } : r)) };
+      save();
+    },
     listMeals: async (from, to) => data.meals.filter((m) => m.date >= from && m.date <= to),
     addMeal: async (m) => {
       data = { ...data, meals: [...data.meals, { ...m, id: newId() }] };
