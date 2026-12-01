@@ -5,6 +5,7 @@ import { addDays, isoWeek, mondayOf, toIsoDate, weekKey } from '../lib/dates';
 import { WeekPlan } from './WeekPlan';
 import { Recipes } from './Recipes';
 import { ShoppingList } from './ShoppingList';
+import { AccountMenu } from './AccountMenu';
 
 type Tab = 'plan' | 'recipes' | 'shopping';
 
@@ -17,7 +18,6 @@ export interface WeekData {
 export function Planner({
   store, userEmail, onSignOut, passwordForm,
 }: { store: Store; userEmail?: string; onSignOut?: () => void; passwordForm?: (close: () => void) => React.ReactNode }) {
-  const [showPassword, setShowPassword] = useState(false);
   const [tab, setTab] = useState<Tab>('plan');
   const [monday, setMonday] = useState(() => mondayOf(new Date()));
   const [recipes, setRecipes] = useState<Recipe[]>([]);
@@ -87,15 +87,10 @@ export function Planner({
           {store.mode === 'demo' ? (
             <span className="badge" title="Data is saved in this browser only until the shared backend is set up.">Demo mode</span>
           ) : (
-            <>
-              <span className="muted small">{userEmail}</span>
-              {passwordForm && <button className="link" onClick={() => setShowPassword((v) => !v)}>Password</button>}
-              <button className="link" onClick={onSignOut}>Sign out</button>
-            </>
+            <AccountMenu email={userEmail} onSignOut={onSignOut} passwordForm={passwordForm} />
           )}
         </div>
       </header>
-      {showPassword && passwordForm?.(() => setShowPassword(false))}
 
       {tab !== 'recipes' && (
         <div className="weeknav">

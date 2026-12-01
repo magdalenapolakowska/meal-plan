@@ -20,7 +20,7 @@ export function SignIn({ client }: { client: SupabaseClient }) {
       if (error) {
         setError(
           /invalid login/i.test(error.message)
-            ? 'Wrong email or password. No password yet? Sign in with a link once and set one under Password.'
+            ? 'Wrong email or password. No password yet? Sign in with a link once and set one in the account menu.'
             : error.message,
         );
       }
