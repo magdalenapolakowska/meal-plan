@@ -63,7 +63,7 @@ export function createLocalStore(): Store {
       save();
     },
     deleteMeal: async (id) => {
-      data = { ...data, meals: data.meals.filter((m) => m.id !== id) };
+      data = { ...data, meals: data.meals.filter((m) => m.id !== id && m.leftoverOf !== id) };
       save();
     },
     listExtras: async (week) => data.extras.filter((e) => e.week === week),

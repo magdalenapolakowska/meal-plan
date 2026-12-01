@@ -48,3 +48,17 @@ describe('buildShoppingList', () => {
     expect(buildShoppingList([{ id: '1', date: '2026-12-07', recipeId: 'zzz', servings: 2 }], recipes)).toEqual([]);
   });
 });
+
+describe('leftovers', () => {
+  it('adds nothing to the shopping list for leftover meals', () => {
+    const map = new Map([['r', recipe('r', 'Suppe', 2, ['2 porrer'])]]);
+    const lines = buildShoppingList(
+      [
+        { id: 'a', date: '2026-12-07', recipeId: 'r', servings: 4 },
+        { id: 'b', date: '2026-12-08', recipeId: 'r', servings: 2, leftoverOf: 'a' },
+      ],
+      map,
+    );
+    expect(lines.map((l) => l.amount)).toEqual(['4 stk']);
+  });
+});

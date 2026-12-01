@@ -27,7 +27,7 @@ export function buildShoppingList(meals: PlannedMeal[], recipes: Map<string, Rec
 
   for (const meal of meals) {
     const recipe = recipes.get(meal.recipeId);
-    if (!recipe) continue;
+    if (!recipe || meal.leftoverOf) continue;
     const scale = recipe.servings > 0 ? meal.servings / recipe.servings : 1;
     for (const line of recipe.ingredients) {
       const p = parseIngredient(line);

@@ -59,11 +59,24 @@ export function createSupabaseStore(sb: SupabaseClient): Store {
       }
       check(res);
     },
-    listMeals: async (from, to) =>
-      (check(await sb.from('planned_meals').select('id,date,recipe_id,servings').gte('date', from).lte('date', to).order('created_at')) as {
-        id: string; date: string; recipe_id: string; servings: number;
-      }[]).map((m) => ({ id: m.id, date: m.date, recipeId: m.recipe_id, servings: m.servings })),
-    addMeal: async (m) => void check(await sb.from('planned_meals').insert({ date: m.date, recipe_id: m.recipeId, servings: m.servings })),
+    listMeals: async (from, to) => {
+      const query = (cols: string) => sb.from('planned_meals').select(cols).gte('date', from).lte('date', to).order('created_at');
+      let res = await query('id,date,recipe_id,servings,leftover_of');
+      // Before the leftovers column exists, read without it.
+      if (res.error && /leftover_of/i.test(res.error.message)) res = await query('id,date,recipe_id,servings');
+      return (check(res) as unknown as { id: string; date: string; recipe_id: string; servings: number; leftover_of?: string | null }[]).map((m) => ({
+        id: m.id, date: m.date, recipeId: m.recipe_id, servings: m.servings, leftoverOf: m.leftover_of ?? undefined,
+      }));
+    },
+    addMeal: async (m) => {
+      const res = await sb.from('planned_meals').insert({
+        date: m.date, recipe_id: m.recipeId, servings: m.servings, ...(m.leftoverOf ? { leftover_of: m.leftoverOf } : {}),
+      });
+      if (res.error && /leftover_of/i.test(res.error.message)) {
+        throw new Error('Leftovers need a one-time database update. Ask Claude for the SQL snippet.');
+      }
+      check(res);
+    },
     updateMeal: async (id, p) =>
       void check(await sb.from('planned_meals').update({
         ...(p.date ? { date: p.date } : {}),
