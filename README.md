@@ -41,6 +41,9 @@ on each recipe.
    Only emails in `members` can see or change anything.
 3. **Sign-in links:** under *Authentication > URL Configuration*, set *Site URL* to
    `https://<github-user>.github.io/meal-plan/` and add the same URL under *Redirect URLs*.
+   To also allow signing in with a typed code (handy on phones, where the link may open in the mail
+   app's own browser), go to *Authentication > Emails > Magic Link* and add `{{ .Token }}` to the
+   email body, for example `<p>Or enter this code: {{ .Token }}</p>`.
 4. **Recipe import function:** either let GitHub deploy it: add the secret `SUPABASE_ACCESS_TOKEN`
    (supabase.com > *Account > Access Tokens*) and the variable `SUPABASE_PROJECT_REF` (the id in your
    project's URL) under *Settings > Secrets and variables > Actions*, then run the
