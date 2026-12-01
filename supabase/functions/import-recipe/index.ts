@@ -47,7 +47,10 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'Use POST' }, 405);
 
-  const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+  // The app sends its public key (legacy anon key or newer sb_publishable_ key) as `apikey`.
+  const apiKey = req.headers.get('apikey') || Deno.env.get('SUPABASE_ANON_KEY') || '';
+  if (!apiKey) return json({ error: 'Missing API key' }, 401);
+  const supabase = createClient(Deno.env.get('SUPABASE_URL')!, apiKey, {
     global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
   });
   const { data: isMember, error: memberError } = await supabase.rpc('is_member');

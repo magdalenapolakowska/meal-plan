@@ -1,2 +1,5 @@
 [functions.import-recipe]
-verify_jwt = true
+# The function checks itself that the caller is a signed-in household member
+# (is_member() below). The gateway's JWT check is off because it doesn't work
+# with Supabase's newer publishable keys and signing keys.
+verify_jwt = false
