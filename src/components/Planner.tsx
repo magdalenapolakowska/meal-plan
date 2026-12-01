@@ -66,6 +66,20 @@ export function Planner({
     [reload],
   );
 
+  const copyPrevious = useCallback(async () => {
+    const prev = await store.listMeals(toIsoDate(addDays(monday, -7)), toIsoDate(addDays(monday, -1)));
+    if (prev.length === 0) {
+      setError('Last week has no meals to copy.');
+      return;
+    }
+    await act(async () => {
+      for (const m of prev) {
+        const date = toIsoDate(addDays(new Date(`${m.date}T12:00:00`), 7));
+        await store.addMeal({ date, recipeId: m.recipeId, servings: m.servings });
+      }
+    });
+  }, [store, monday, act]);
+
   const recipeMap = useMemo(() => new Map(recipes.map((r) => [r.id, r])), [recipes]);
   const { week: weekNo } = isoWeek(monday);
   const thisMonday = mondayOf(new Date());
@@ -112,7 +126,7 @@ export function Planner({
       )}
 
       <main>
-        {tab === 'plan' && <WeekPlan monday={monday} meals={week.meals} recipes={recipes} recipeMap={recipeMap} store={store} act={act} onOpenRecipes={() => setTab('recipes')} />}
+        {tab === 'plan' && <WeekPlan monday={monday} meals={week.meals} recipes={recipes} recipeMap={recipeMap} store={store} act={act} onOpenRecipes={() => setTab('recipes')} onCopyPrevious={copyPrevious} />}
         {tab === 'recipes' && <Recipes recipes={recipes} store={store} act={act} />}
         {tab === 'shopping' && <ShoppingList weekKey={wk} week={week} recipeMap={recipeMap} store={store} act={act} />}
       </main>

@@ -11,21 +11,63 @@ interface Props {
   store: Store;
   act: (fn: () => Promise<unknown>) => Promise<void>;
   onOpenRecipes: () => void;
+  /** Copies last week's meals into this week. */
+  onCopyPrevious: () => Promise<void>;
 }
 
 const DEFAULT_SERVINGS = 2;
 
-export function WeekPlan({ monday, meals, recipes, recipeMap, store, act, onOpenRecipes }: Props) {
+export function WeekPlan({ monday, meals, recipes, recipeMap, store, act, onOpenRecipes, onCopyPrevious }: Props) {
   const today = toIsoDate(new Date());
   const sorted = [...recipes].sort((a, b) => a.title.localeCompare(b.title, 'da'));
+  const days = weekDays(monday);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  const [copying, setCopying] = useState(false);
+
+  const move = (id: string, date: string) => {
+    const m = meals.find((x) => x.id === id);
+    if (m && m.date !== date) void act(() => store.updateMeal(id, { date }));
+  };
 
   return (
+    <>
+    {meals.length === 0 && recipes.length > 0 && (
+      <div className="copy-week">
+        <button
+          disabled={copying}
+          onClick={async () => {
+            setCopying(true);
+            await onCopyPrevious();
+            setCopying(false);
+          }}
+        >
+          {copying ? 'Copying…' : 'Copy last week’s meals'}
+        </button>
+      </div>
+    )}
     <div className="days">
-      {weekDays(monday).map((d) => {
+      {days.map((d) => {
         const date = toIsoDate(d);
         const dayMeals = meals.filter((m) => m.date === date);
         return (
-          <section key={date} className={`day${date === today ? ' today' : ''}`} aria-label={d.toDateString()}>
+          <section
+            key={date}
+            className={`day${date === today ? ' today' : ''}${over === date ? ' drop' : ''}`}
+            aria-label={d.toDateString()}
+            onDragOver={(e) => {
+              if (!dragging) return;
+              e.preventDefault();
+              setOver(date);
+            }}
+            onDragLeave={() => setOver((o) => (o === date ? null : o))}
+            onDrop={(e) => {
+              e.preventDefault();
+              if (dragging) move(dragging, date);
+              setDragging(null);
+              setOver(null);
+            }}
+          >
             <h2>
               {d.toLocaleDateString('en-GB', { weekday: 'long' })}
               <span className="muted small"> {d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
@@ -33,13 +75,33 @@ export function WeekPlan({ monday, meals, recipes, recipeMap, store, act, onOpen
             {dayMeals.map((m) => {
               const r = recipeMap.get(m.recipeId);
               return (
-                <div key={m.id} className="meal">
+                <div
+                  key={m.id}
+                  className={`meal${dragging === m.id ? ' dragging' : ''}`}
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', m.id);
+                    setDragging(m.id);
+                  }}
+                  onDragEnd={() => { setDragging(null); setOver(null); }}
+                >
                   <div className="meal-title">
                     <Thumb recipe={r} />
                     <span>{r?.title ?? 'Deleted recipe'}</span>
                   </div>
                   <div className="meal-actions">
                     <Servings value={m.servings} onChange={(n) => act(() => store.updateMeal(m.id, { servings: n }))} />
+                    <label className="move" title="Move to another day">
+                      <span aria-hidden>⇅</span>
+                      <select aria-label="Move to another day" value={date} onChange={(e) => move(m.id, e.target.value)}>
+                        {days.map((x) => (
+                          <option key={toIsoDate(x)} value={toIsoDate(x)}>
+                            {x.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                     <button className="icon" aria-label="Remove meal" onClick={() => act(() => store.deleteMeal(m.id))}>×</button>
                   </div>
                 </div>
@@ -54,6 +116,7 @@ export function WeekPlan({ monday, meals, recipes, recipeMap, store, act, onOpen
         );
       })}
     </div>
+    </>
   );
 }
 
