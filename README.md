@@ -41,8 +41,10 @@ on each recipe.
    Only emails in `members` can see or change anything.
 3. **Sign-in links:** under *Authentication > URL Configuration*, set *Site URL* to
    `https://<github-user>.github.io/meal-plan/` and add the same URL under *Redirect URLs*.
-4. **Recipe import function:** with the [Supabase CLI](https://supabase.com/docs/guides/cli)
-   run, from this repository:
+4. **Recipe import function:** either let GitHub deploy it: add the secret `SUPABASE_ACCESS_TOKEN`
+   (supabase.com > *Account > Access Tokens*) and the variable `SUPABASE_PROJECT_REF` (the id in your
+   project's URL) under *Settings > Secrets and variables > Actions*, then run the
+   *Deploy recipe import function* workflow. Or, with the [Supabase CLI](https://supabase.com/docs/guides/cli):
    ```sh
    supabase login
    supabase link --project-ref <project-ref>
