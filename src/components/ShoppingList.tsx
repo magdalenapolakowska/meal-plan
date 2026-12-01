@@ -4,6 +4,7 @@ import type { Recipe } from '../lib/types';
 import { buildShoppingList } from '../lib/shopping';
 import { ingredientKey } from '../lib/ingredients';
 import { nemligSearchUrl } from '../lib/nemlig';
+import { isAtHome } from '../lib/pantry';
 import type { WeekData } from './Planner';
 
 interface Props {
@@ -24,17 +25,23 @@ interface Row {
 
 export function ShoppingList({ weekKey, week, recipeMap, store, act }: Props) {
   const [extra, setExtra] = useState('');
+  const [staple, setStaple] = useState('');
   const [copied, setCopied] = useState(false);
 
-  const rows: Row[] = useMemo(() => {
-    const fromRecipes = buildShoppingList(week.meals, recipeMap).map((l) => ({
+  const checked = new Set(week.checked.map((c) => c.key));
+
+  const { rows, atHome } = useMemo(() => {
+    const staples = week.pantry.map((p) => p.text);
+    const buyAnyway = new Set(week.checked.filter((c) => c.key.startsWith('buy:')).map((c) => c.key.slice(4)));
+    const fromRecipes: Row[] = buildShoppingList(week.meals, recipeMap).map((l) => ({
       key: l.key, name: l.name, amount: l.amount, detail: l.recipes.join(', '),
     }));
-    const extras = week.extras.map((e) => ({ key: `extra:${e.id}`, name: e.text, amount: '', extraId: e.id }));
-    return [...fromRecipes, ...extras];
+    const home = fromRecipes.filter((r) => !buyAnyway.has(r.key) && isAtHome(r.name, staples));
+    const homeKeys = new Set(home.map((r) => r.key));
+    const extras: Row[] = week.extras.map((e) => ({ key: `extra:${e.id}`, name: e.text, amount: '', extraId: e.id }));
+    return { rows: [...fromRecipes.filter((r) => !homeKeys.has(r.key)), ...extras], atHome: home };
   }, [week, recipeMap]);
 
-  const checked = new Set(week.checked.map((c) => c.key));
   const todo = rows.filter((r) => !checked.has(r.key));
   const done = rows.filter((r) => checked.has(r.key));
 
@@ -69,14 +76,32 @@ export function ShoppingList({ weekKey, week, recipeMap, store, act }: Props) {
 
   return (
     <div className="stack shopping">
-      {rows.length === 0 ? (
+      {rows.length === 0 && atHome.length === 0 ? (
         <p className="muted">Nothing to buy yet. Plan some meals for this week and the ingredients show up here.</p>
       ) : (
         <>
           <p className="muted small">
-            Tick what you already have at home. Each “nemlig” link opens a search on nemlig.com, where you add the product to your basket.
+            Tick things off as you shop. Each “nemlig” link opens a search on nemlig.com, where you add the product to your basket.
           </p>
           <ul className="list">{todo.map(item)}</ul>
+          {atHome.length > 0 && (
+            <details>
+              <summary className="muted">{atHome.length} already at home</summary>
+              <ul className="list">
+                {atHome.map((r) => (
+                  <li key={r.key} className="done">
+                    <span>
+                      {r.amount && <strong className="amount">{r.amount}</strong>} {r.name}
+                      {r.detail && <span className="muted small block">{r.detail}</span>}
+                    </span>
+                    <button className="link small" onClick={() => act(() => store.setChecked(weekKey, `buy:${r.key}`, true))}>
+                      Buy this week
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           {done.length > 0 && (
             <details>
               <summary className="muted">{done.length} ticked off</summary>
@@ -98,6 +123,33 @@ export function ShoppingList({ weekKey, week, recipeMap, store, act }: Props) {
         <button>Add</button>
       </form>
       {todo.length > 0 && <button onClick={copy}>{copied ? 'Copied' : 'Copy list'}</button>}
+
+      <section className="pantry">
+        <h2>Always at home</h2>
+        <p className="muted small">Things you always have, like salt or olive oil. They stay off the shopping list.</p>
+        {week.pantry.length > 0 && (
+          <ul className="chips">
+            {week.pantry.map((p) => (
+              <li key={p.id} className="chip">
+                {p.text}
+                <button className="icon" aria-label={`Remove ${p.text}`} onClick={() => act(() => store.deletePantry(p.id))}>×</button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form
+          className="row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const t = staple.trim();
+            if (t && !week.pantry.some((p) => ingredientKey(p.text) === ingredientKey(t))) void act(() => store.addPantry(t));
+            setStaple('');
+          }}
+        >
+          <input placeholder="e.g. salt, peber, olivenolie" aria-label="Add something you always have" value={staple} onChange={(e) => setStaple(e.target.value)} />
+          <button>Add</button>
+        </form>
+      </section>
     </div>
   );
 }

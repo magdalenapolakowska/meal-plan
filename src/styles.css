@@ -147,3 +147,10 @@ dialog.sheet::backdrop { background: rgba(30, 43, 38, 0.25); }
 dialog.sheet h2 { font-size: 1.15rem; margin: 0 0 0.25rem; }
 dialog.sheet > p { margin: 0 0 1rem; }
 .topbar h1.greeting { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; text-transform: none; color: var(--text); }
+.pantry { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); display: grid; gap: 0.6rem; }
+.pantry h2 { font-size: 1rem; margin: 0; }
+.pantry p { margin: 0; }
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chip { display: inline-flex; align-items: center; gap: 0.15rem; padding: 0.3rem 0.3rem 0.3rem 0.75rem; background: var(--accent-soft); color: var(--accent); border-radius: 999px; font-size: 0.9rem; font-weight: 500; }
+.chip .icon { width: 26px; height: 26px; min-height: 0; padding: 0; border: none; background: none; color: var(--accent); font-size: 1rem; }
+.list li > button.link { margin-left: auto; white-space: nowrap; }

@@ -1,5 +1,5 @@
 import { newId, type Store } from './store';
-import type { CheckedItem, ExtraItem, PlannedMeal, Recipe } from './types';
+import type { CheckedItem, ExtraItem, PantryItem, PlannedMeal, Recipe } from './types';
 import { SAMPLE_RECIPES } from './sampleRecipes';
 
 interface Data {
@@ -7,6 +7,7 @@ interface Data {
   meals: PlannedMeal[];
   extras: ExtraItem[];
   checked: CheckedItem[];
+  pantry?: PantryItem[];
 }
 
 const KEY = 'meal-plan-demo-v1';
@@ -68,6 +69,15 @@ export function createLocalStore(): Store {
     },
     deleteExtra: async (id) => {
       data = { ...data, extras: data.extras.filter((e) => e.id !== id) };
+      save();
+    },
+    listPantry: async () => data.pantry ?? [],
+    addPantry: async (text) => {
+      data = { ...data, pantry: [...(data.pantry ?? []), { id: newId(), text }] };
+      save();
+    },
+    deletePantry: async (id) => {
+      data = { ...data, pantry: (data.pantry ?? []).filter((p) => p.id !== id) };
       save();
     },
     listChecked: async (week) => data.checked.filter((c) => c.week === week),
