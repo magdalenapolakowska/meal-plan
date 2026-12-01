@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Store } from '../lib/store';
 import type { Recipe } from '../lib/types';
+import { CookingView } from './CookingView';
 
 interface Props {
   recipes: Recipe[];
@@ -16,6 +17,7 @@ export function Recipes({ recipes, store, act }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [favOnly, setFavOnly] = useState(false);
+  const [cooking, setCooking] = useState(false);
 
   const shown = recipes
     .filter((r) => r.title.toLowerCase().includes(query.toLowerCase()) && (!favOnly || r.favorite))
@@ -61,6 +63,8 @@ export function Recipes({ recipes, store, act }: Props) {
             <ol>{open.instructions.map((s, n) => <li key={n}>{s}</li>)}</ol>
           </section>
         </div>
+        {cooking && <CookingView recipe={open} onClose={() => setCooking(false)} />}
+        <button className="primary cook-start" onClick={() => setCooking(true)}>Start cooking</button>
         <div className="row">
           <button onClick={() => setDraft({ ...open })}>Edit</button>
           <button

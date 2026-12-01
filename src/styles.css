@@ -178,3 +178,21 @@ dialog.sheet > p { margin: 0 0 1rem; }
 .leftovers:hover { background: var(--accent-soft); }
 .leftovers select { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; font-size: 16px; }
 .tag { display: inline-block; margin-right: 0.4rem; padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; vertical-align: 0.15em; }
+.cook-btn { margin-left: auto; min-height: 0; padding: 0.3rem 0.8rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); border: none; }
+.cook-start { margin: 0.5rem 0 1rem; width: 100%; }
+.cooking { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: grid; grid-template-rows: auto 1fr auto; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.cooking-bar { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 16px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.cooking-bar .link { font-size: 1.1rem; font-weight: 700; }
+.cooking-body { overflow-y: auto; padding: 1rem 16px 2rem; max-width: 760px; width: 100%; margin: 0 auto; box-sizing: border-box; font-size: 1.25rem; line-height: 1.5; }
+.cooking-body h1 { font-size: 1.9rem; line-height: 1.2; margin: 0.25rem 0 0.75rem; }
+.cooking-body h2 { font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 1.5rem 0 0.5rem; }
+.cook-ingredients, .cook-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.cook-ingredients button, .cook-steps button { width: 100%; text-align: left; font: inherit; font-weight: 500; border: 1px solid var(--border); background: var(--surface); border-radius: 14px; padding: 0.7rem 1rem; color: var(--text); min-height: 0; justify-content: flex-start; }
+.cook-ingredients button.done { text-decoration: line-through; color: var(--muted); background: transparent; }
+.cook-steps button { display: flex; gap: 0.9rem; align-items: flex-start; }
+.cook-steps .num { flex: none; width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 800; font-size: 1rem; margin-top: 0.1rem; }
+.cook-steps li.current button { border: 2px solid var(--accent); }
+.cook-steps li.current .num { background: var(--accent); color: #fff; }
+.cook-steps li.past button { color: var(--muted); }
+.cooking-nav { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.75rem 16px; border-top: 1px solid var(--border); background: var(--surface); }
+.cooking-nav button { min-width: 6rem; }
