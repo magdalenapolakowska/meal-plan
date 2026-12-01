@@ -76,7 +76,7 @@ export function Recipes({ recipes, store, act }: Props) {
 
   return (
     <div className="stack">
-      <ImportForm store={store} onImported={(d) => setDraft(d)} />
+      <ImportForm store={store} recipes={recipes} act={act} onImported={(d) => setDraft(d)} />
       <div className="row">
         <input type="search" placeholder="Search recipes" aria-label="Search recipes" value={query} onChange={(e) => setQuery(e.target.value)} />
         <button onClick={() => setDraft({ ...EMPTY })}>Add by hand</button>
@@ -102,42 +102,96 @@ export function Recipes({ recipes, store, act }: Props) {
   );
 }
 
-function ImportForm({ store, onImported }: { store: Store; onImported: (d: Draft) => void }) {
-  const [url, setUrl] = useState('');
+/** Pulls every http(s) link out of pasted text, one recipe per unique link. */
+export function extractLinks(text: string): string[] {
+  const found = text.match(/https?:\/\/[^\s<>"']+/g) ?? [];
+  return [...new Set(found.map((u) => u.replace(/[),.;]+$/, '')))];
+}
+
+interface ImportResult { url: string; status: 'ok' | 'skipped' | 'failed'; message: string }
+
+function ImportForm({ store, recipes, act, onImported }: { store: Store; recipes: Recipe[]; act: Props['act']; onImported: (d: Draft) => void }) {
+  const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [progress, setProgress] = useState('');
+  const [results, setResults] = useState<ImportResult[]>([]);
+  const links = extractLinks(text);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (links.length === 0) return;
     setBusy(true);
     setError('');
+    setResults([]);
     try {
-      const r = await store.importRecipe(url.trim());
-      onImported({ ...r, sourceUrl: r.sourceUrl ?? url.trim() });
-      setUrl('');
+      if (links.length === 1) {
+        // One link: open it for checking before saving, as before.
+        const r = await store.importRecipe(links[0]);
+        onImported({ ...r, sourceUrl: r.sourceUrl ?? links[0] });
+        setText('');
+        return;
+      }
+      // Several links: import one at a time and save each straight away.
+      const known = new Set(recipes.map((r) => r.sourceUrl).filter(Boolean));
+      const out: ImportResult[] = [];
+      for (const [i, url] of links.entries()) {
+        setProgress(`Importing ${i + 1} of ${links.length}…`);
+        if (known.has(url)) {
+          out.push({ url, status: 'skipped', message: 'Already in your recipes' });
+          continue;
+        }
+        try {
+          const r = await store.importRecipe(url);
+          await store.saveRecipe({ ...r, sourceUrl: r.sourceUrl ?? url });
+          known.add(url);
+          out.push({ url, status: 'ok', message: r.title });
+        } catch (err) {
+          out.push({ url, status: 'failed', message: err instanceof Error ? err.message : String(err) });
+        }
+        setResults([...out]);
+      }
+      setResults(out);
+      setText(out.filter((r) => r.status === 'failed').map((r) => r.url).join('\n'));
+      await act(async () => {});
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
+      setProgress('');
     }
   }
 
+  const added = results.filter((r) => r.status === 'ok').length;
   return (
     <form className="import" onSubmit={submit}>
-      <label htmlFor="import-url">Add a recipe from a link</label>
+      <label htmlFor="import-url">Add recipes from links</label>
+      <textarea
+        id="import-url"
+        rows={links.length > 1 ? 5 : 2}
+        placeholder={'Paste one or more links, one per line\nhttps://www.valdemarsro.dk/…'}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
       <div className="row">
-        <input
-          id="import-url"
-          type="url"
-          required
-          placeholder="https://www.valdemarsro.dk/…"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-        />
-        <button className="primary" disabled={busy}>{busy ? 'Fetching…' : 'Import'}</button>
+        <button className="primary" disabled={busy || links.length === 0}>
+          {busy ? progress || 'Fetching…' : links.length > 1 ? `Import ${links.length} recipes` : 'Import'}
+        </button>
+        {links.length > 1 && !busy && <span className="muted small">They're saved straight away. You can edit any of them later.</span>}
       </div>
-      <p className="muted small">Works with sites that publish recipe data, like Valdemarsro, Arla and dk-kogebogen. You can check and edit before saving.</p>
+      <p className="muted small">Works with sites that publish recipe data, like Valdemarsro, Arla and dk-kogebogen. One link opens the recipe so you can check it before saving.</p>
       {error && <p className="error">{error}</p>}
+      {results.length > 0 && (
+        <div className="import-results">
+          <p className="small"><strong>{added} added</strong>{results.length > added ? `, ${results.length - added} not added` : ''}</p>
+          <ul>
+            {results.filter((r) => r.status !== 'ok').map((r) => (
+              <li key={r.url} className="small"><span className={r.status === 'failed' ? 'error' : 'muted'}>{r.message}</span> <span className="muted">{r.url}</span></li>
+            ))}
+          </ul>
+          {results.some((r) => r.status === 'failed') && <p className="muted small">The links that failed are left in the box so you can try again.</p>}
+        </div>
+      )}
     </form>
   );
 }
