@@ -38,13 +38,18 @@ on each recipe.
      ('you@example.com', 'You'),
      ('partner@example.com', 'Partner');
    ```
-   Only emails in `members` can see or change anything.
-3. **Sign-in links:** under *Authentication > URL Configuration*, set *Site URL* to
+   Only emails in `members` can see or change anything. Also run
+   [`supabase/migrations/20261201020000_confirmed_members.sql`](supabase/migrations/20261201020000_confirmed_members.sql).
+3. **Invite only:** under *Authentication > Sign In / Providers*, turn **off** *Allow new users to
+   sign up* and keep *Confirm email* on. Then add each person under *Authentication > Users >
+   Add user > Send invitation* (or *Create new user* with a password). The app never creates
+   accounts itself.
+4. **Sign-in links:** under *Authentication > URL Configuration*, set *Site URL* to
    `https://<github-user>.github.io/meal-plan/` and add the same URL under *Redirect URLs*.
    The link signs you in in whichever browser it opens. To use another browser (say Safari when
    links open in Chrome), sign in with the link once, open the round account button > *Change password* to set one, then sign in with
    email and password there.
-4. **Recipe import function:** either let GitHub deploy it: add the secret `SUPABASE_ACCESS_TOKEN`
+5. **Recipe import function:** either let GitHub deploy it: add the secret `SUPABASE_ACCESS_TOKEN`
    (supabase.com > *Account > Access Tokens*) and the variable `SUPABASE_PROJECT_REF` (the id in your
    project's URL) under *Settings > Secrets and variables > Actions*, then run the
    *Deploy recipe import function* workflow. Or, with the [Supabase CLI](https://supabase.com/docs/guides/cli):
@@ -53,11 +58,11 @@ on each recipe.
    supabase link --project-ref <project-ref>
    supabase functions deploy import-recipe
    ```
-5. **Connect the site:** in GitHub, *Settings > Secrets and variables > Actions > Variables*, add
+6. **Connect the site:** in GitHub, *Settings > Secrets and variables > Actions > Variables*, add
    `VITE_SUPABASE_URL` (Project URL) and `VITE_SUPABASE_ANON_KEY` (the publishable key, `sb_publishable_…`, or the legacy `anon` public key) from
    Supabase *Project Settings > API*. These are public values by design; the database rules
    protect your data. Then re-run the *Deploy to GitHub Pages* workflow.
-6. **Pages:** *Settings > Pages > Source: GitHub Actions*. On a free GitHub plan, Pages needs a
+7. **Pages:** *Settings > Pages > Source: GitHub Actions*. On a free GitHub plan, Pages needs a
    public repository.
 
 ## Develop

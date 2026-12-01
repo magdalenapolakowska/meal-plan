@@ -29,10 +29,17 @@ export function SignIn({ client }: { client: SupabaseClient }) {
     }
     const { error } = await client.auth.signInWithOtp({
       email: address,
-      options: { emailRedirectTo: window.location.origin + window.location.pathname },
+      // Never create an account here: only people already invited in Supabase can sign in.
+      options: { emailRedirectTo: window.location.origin + window.location.pathname, shouldCreateUser: false },
     });
     if (error) {
-      setError(/rate limit/i.test(error.message) ? 'Too many emails in a short time. Wait a while and try again.' : error.message);
+      setError(
+        /rate limit/i.test(error.message)
+          ? 'Too many emails in a short time. Wait a while and try again.'
+          : /signups? not allowed|not found|otp_disabled/i.test(error.message)
+            ? 'This email has no access to this meal planner.'
+            : error.message,
+      );
       setState('idle');
     } else setState('sent');
   }
