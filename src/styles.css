@@ -196,3 +196,5 @@ dialog.sheet > p { margin: 0 0 1rem; }
 .cook-steps li.past button { color: var(--muted); }
 .cooking-nav { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.75rem 16px; border-top: 1px solid var(--border); background: var(--surface); }
 .cooking-nav button { min-width: 6rem; }
+.icon.home { color: var(--muted); display: inline-grid; place-items: center; }
+.icon.home:hover { color: var(--accent); background: var(--accent-soft); }
