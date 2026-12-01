@@ -1,79 +1,126 @@
 import { useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+type Mode = 'password' | 'link';
+
 export function SignIn({ client }: { client: SupabaseClient }) {
+  const [mode, setMode] = useState<Mode>('link');
   const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'verifying'>('idle');
+  const [password, setPassword] = useState('');
+  const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle');
   const [error, setError] = useState('');
   const address = email.trim().toLowerCase();
 
-  async function send(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    setState('sending');
+    setState('busy');
+    if (mode === 'password') {
+      const { error } = await client.auth.signInWithPassword({ email: address, password });
+      if (error) {
+        setError(
+          /invalid login/i.test(error.message)
+            ? 'Wrong email or password. No password yet? Sign in with a link once and set one under Password.'
+            : error.message,
+        );
+      }
+      setState('idle'); // On success the auth listener in App switches to the planner.
+      return;
+    }
     const { error } = await client.auth.signInWithOtp({
       email: address,
       options: { emailRedirectTo: window.location.origin + window.location.pathname },
     });
     if (error) {
-      setError(
-        /rate limit/i.test(error.message)
-          ? 'Too many emails were sent in a short time. Wait a bit, or use the code from the last email.'
-          : error.message,
-      );
+      setError(/rate limit/i.test(error.message) ? 'Too many emails in a short time. Wait a while and try again.' : error.message);
       setState('idle');
     } else setState('sent');
   }
 
-  async function verify(e: React.FormEvent) {
-    e.preventDefault();
+  function switchTo(m: Mode) {
+    setMode(m);
     setError('');
-    setState('verifying');
-    const { error } = await client.auth.verifyOtp({ email: address, token: code.replace(/\D/g, ''), type: 'email' });
-    if (error) {
-      setError(/expired|invalid/i.test(error.message) ? 'That code didn’t work. Check it, or send a new email.' : error.message);
-      setState('sent');
-    }
-    // On success the auth listener in App switches to the planner.
+    setState('idle');
   }
 
   return (
     <main className="signin">
       <h1>Meal plan</h1>
-      {state === 'sent' || state === 'verifying' ? (
-        <form onSubmit={verify} className="stack">
+      {state === 'sent' ? (
+        <div className="stack">
           <p>
-            We emailed <strong>{address}</strong>. Tap the link in it, or type the code from the email here.
+            Check your inbox. We sent a sign-in link to <strong>{address}</strong>. The link signs you in in the
+            browser it opens in.
           </p>
-          <label htmlFor="code">Code from the email</label>
-          <input
-            id="code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9 ]{6,12}"
-            required
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-          />
-          <button className="primary" disabled={state === 'verifying'}>
-            {state === 'verifying' ? 'Signing in…' : 'Sign in'}
-          </button>
-          {error && <p className="error">{error}</p>}
-          <button type="button" className="link" onClick={() => { setCode(''); setError(''); setState('idle'); }}>
-            Use another email or send again
-          </button>
-        </form>
+          <button type="button" className="link" onClick={() => switchTo('password')}>Sign in with a password instead</button>
+        </div>
       ) : (
-        <form onSubmit={send} className="stack">
+        <form onSubmit={submit} className="stack">
           <label htmlFor="email">Your email</label>
           <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <button className="primary" disabled={state === 'sending'}>
-            {state === 'sending' ? 'Sending…' : 'Email me a sign-in code'}
+          {mode === 'password' && (
+            <>
+              <label htmlFor="password">Password</label>
+              <input
+                id="password"
+                type="password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </>
+          )}
+          <button className="primary" disabled={state === 'busy'}>
+            {state === 'busy' ? 'One moment…' : mode === 'password' ? 'Sign in' : 'Email me a sign-in link'}
           </button>
           {error && <p className="error">{error}</p>}
+          <button type="button" className="link" onClick={() => switchTo(mode === 'password' ? 'link' : 'password')}>
+            {mode === 'password' ? 'Email me a sign-in link instead' : 'Sign in with a password'}
+          </button>
         </form>
       )}
     </main>
+  );
+}
+
+/** Lets a signed-in person set or change their password, so other browsers can sign in without email. */
+export function SetPassword({ client, onDone }: { client: SupabaseClient; onDone: () => void }) {
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [saved, setSaved] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setMessage('');
+    const { error } = await client.auth.updateUser({ password });
+    setBusy(false);
+    if (error) setMessage(error.message);
+    else {
+      setSaved(true);
+      setMessage('Saved. You can now sign in with your email and this password in any browser.');
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="stack password-form">
+      <label htmlFor="new-password">New password (at least 6 characters)</label>
+      <input
+        id="new-password"
+        type="password"
+        minLength={6}
+        required
+        autoComplete="new-password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+      />
+      <div className="row">
+        {!saved && <button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save password'}</button>}
+        <button type="button" className="link" onClick={onDone}>{saved ? 'Close' : 'Cancel'}</button>
+      </div>
+      {message && <p className={saved ? 'muted small' : 'error'}>{message}</p>}
+    </form>
   );
 }

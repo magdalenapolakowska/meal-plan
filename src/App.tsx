@@ -4,7 +4,7 @@ import { supabase } from './lib/backend';
 import { createLocalStore } from './lib/localStore';
 import { createSupabaseStore } from './lib/supabaseStore';
 import type { Store } from './lib/store';
-import { SignIn } from './components/SignIn';
+import { SetPassword, SignIn } from './components/SignIn';
 import { Planner } from './components/Planner';
 
 export function App() {
@@ -29,6 +29,7 @@ export function App() {
       store={store!}
       userEmail={session?.user.email}
       onSignOut={supabase ? () => void supabase!.auth.signOut() : undefined}
+      passwordForm={supabase ? (close) => <SetPassword client={supabase!} onDone={close} /> : undefined}
     />
   );
 }
